@@ -224,7 +224,7 @@ $("tomar").addEventListener("click", async () => {
   $("tomar").disabled = true;
   const fl = $("flash");
   fl.style.transition = "none"; fl.style.opacity = "1";
-  await new Promise(r => setTimeout(r, 600));
+  await new Promise(r => setTimeout(r, 1000));
   cancelAnimationFrame(raf);
   draw(vid, true);
   fl.style.transition = "opacity .35s"; fl.style.opacity = "0";
