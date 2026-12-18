@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Un espejo para ti</title>
+<title>Un pequeño detalle para ti</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Lora:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
@@ -38,11 +38,11 @@ video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
   <div id="carta">
     <p>Te conocí de la nada, y hay encuentros que no se planean pero dejan huella. No sé ni qué te gusta comer, pero sé que te encanta bailar, y así como fluyes en el baile, la vida fluye por ti: libre, sincera, ligera, sin miedo, disfrutando el momento. Verte así es contagioso; dan ganas de vivir igual.</p>
     <p>Tú ya entendiste el secreto: construir y aprovechar cada oportunidad. El miedo no te frena, te impulsa, y hasta tus errores terminan haciéndote más grande.</p>
-    <p>Por eso te regalo un espejo: para que te veas como te ven los demás, poderosa, y para que en él imagines todo lo que deseas, porque lo que visualizas, lo consigues. No eres perfecta, y no hace falta: eres la mejor persona del mundo.</p>
+    <p>Por eso te dejo este pequeño detalle: para que nunca olvides lo poderosa que eres y te atrevas a imaginar todo lo que deseas, porque lo que visualizas, lo consigues. No eres perfecta, y no hace falta: eres la mejor persona del mundo.</p>
     <p>No viniste a sufrir. Cuando llegas, el mundo intenta detenerte, pero ya es tarde: cuando se da cuenta, ya lograste tu objetivo y estás preparando el camino para el siguiente.</p>
     <p>Eres un ejemplo. Feliz Navidad. Mi mejor regalo para ti eres tú misma, con un lacito en el cabello.</p>
   </div>
-  <p class="nota">Cuando lo abras, tu teléfono te hará una pregunta: dile que sí. Este regalo se abre una sola vez, así que hazlo con calma y con tu mejor sonrisa.</p>
+  <p class="nota">Cuando lo abras, tu teléfono te hará una pregunta: dile que sí. Este detalle se abre una sola vez, así que hazlo con calma.</p>
   <button id="abrir">Abrir regalo</button>
   <label class="btn alt hide" id="subirLbl">Tomar la foto con la cámara<input id="subir" type="file" accept="image/*" capture="user" hidden></label>
   <small id="aviso"></small>
@@ -62,7 +62,7 @@ video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 
 <section id="usado" class="hide">
   <h1>Ya brillaste</h1>
-  <p>Este espejo ya se usó. Era de una sola vez, igual que tú.</p>
+  <p>Este detalle ya se abrió. Era de una sola vez, igual que tú.</p>
 </section>
 
 <video id="vid" playsinline muted autoplay></video>
@@ -185,7 +185,7 @@ async function abrir(){
   await fonts();
   $("abrir").disabled = false;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-    fallback("Este navegador no deja abrir el espejo en vivo, pero puedes tomar la foto igual.");
+    fallback("Este navegador no deja abrir la cámara en vivo, pero puedes tomar la foto igual.");
     return;
   }
   try {
@@ -195,7 +195,7 @@ async function abrir(){
     show("espejo");
     loop();
   } catch(e){
-    fallback("No se pudo abrir el espejo en vivo. Puedes tomar la foto con la cámara del teléfono.");
+    fallback("No se pudo abrir la cámara en vivo. Puedes tomar la foto con la cámara del teléfono.");
   }
 }
 
