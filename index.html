@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Un espejo para ti</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Lora:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#fbf3e4;--gold:#e2b857}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:radial-gradient(circle at 50% 15%,#8a1428,#5c0a1a 55%,#3a0611);background-attachment:fixed;color:var(--ink);font:17px/1.65 Lora,Georgia,serif;min-height:100svh;text-align:center}
+section{max-width:34em;margin:0 auto;padding:40px 20px 48px}
+h1{font:400 clamp(56px,15vw,88px)/1 "Great Vibes",cursive;margin:0 0 18px;color:var(--gold)}
+#carta p{margin:0 0 16px;font-style:italic;font-size:18px}
+#carta p:last-child{color:var(--gold);font-style:normal;font-weight:600}
+.nota{font-size:16px;opacity:.85;margin:22px 0 10px}
+button,.btn{font:600 18px Lora,Georgia,serif;background:var(--gold);color:#3a0611;border:0;border-radius:999px;padding:14px 30px;min-height:48px;cursor:pointer;margin:6px;display:inline-block}
+.alt{background:transparent;color:var(--ink);border:1.5px solid var(--gold)}
+button:focus-visible,.btn:focus-within{outline:3px solid #fff;outline-offset:3px}
+button:disabled{opacity:.6}
+canvas,img.result{width:auto;max-width:100%;max-height:74svh;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.45);display:block;margin:0 auto 14px}
+.hide{display:none!important}
+small{opacity:.85;display:block;margin-top:8px;font-size:15px}
+video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<section id="cargando"><p>Un momento…</p></section>
+
+<section id="intro" class="hide">
+  <h1>Para ti</h1>
+  <div id="carta">
+    <p>Te conocí de la nada, y hay encuentros que no se planean pero dejan huella. No sé ni qué te gusta comer, pero sé que te encanta bailar, y así como fluyes en el baile, la vida fluye por ti: libre, sincera, ligera, sin miedo, disfrutando el momento. Verte así es contagioso; dan ganas de vivir igual.</p>
+    <p>Tú ya entendiste el secreto: construir y aprovechar cada oportunidad. El miedo no te frena, te impulsa, y hasta tus errores terminan haciéndote más grande.</p>
+    <p>Por eso te regalo un espejo: para que te veas como te ven los demás, poderosa, y para que en él imagines todo lo que deseas, porque lo que visualizas, lo consigues. No eres perfecta, y no hace falta: eres la mejor persona del mundo.</p>
+    <p>No viniste a sufrir. Cuando llegas, el mundo intenta detenerte, pero ya es tarde: cuando se da cuenta, ya lograste tu objetivo y estás preparando el camino para el siguiente.</p>
+    <p>Eres un ejemplo. Feliz Navidad. Mi mejor regalo para ti eres tú misma, con un lacito en el cabello.</p>
+  </div>
+  <p class="nota">Cuando lo abras, tu teléfono te hará una pregunta: dile que sí. Este regalo se abre una sola vez, así que hazlo con calma y con tu mejor sonrisa.</p>
+  <button id="abrir">Abrir regalo</button>
+  <label class="btn alt hide" id="subirLbl">Tomar la foto con la cámara<input id="subir" type="file" accept="image/*" capture="user" hidden></label>
+  <small id="aviso"></small>
+</section>
+
+<section id="espejo" class="hide">
+  <canvas id="cv" width="1080" height="1920"></canvas>
+  <button id="tomar">Tomar la foto</button>
+  <small>Solo tienes una. Sonríe.</small>
+</section>
+
+<section id="final" class="hide">
+  <img id="res" class="result" alt="Tu selfie en el marco con la carta de Navidad">
+  <button id="bajar">Descargar</button>
+  <small>Si no se descarga, mantén presionada la imagen y elige guardar.</small>
+</section>
+
+<section id="usado" class="hide">
+  <h1>Ya brillaste</h1>
+  <p>Este espejo ya se usó. Era de una sola vez, igual que tú.</p>
+</section>
+
+<video id="vid" playsinline muted autoplay></video>
+
+<script>
+{
+const KEY = "espejo-navidad-foto";
+const API = location.pathname.replace(/\/$/, "");
+const $ = id => document.getElementById(id);
+const MSG = [
+  "Mírala bien: esta es la mujer que vino a cumplir sus sueños.",
+  "Guarda esta foto para los días difíciles. Si alguna vez dudas, vuelve a ella y recuerda quién eres.",
+  "Lo que hoy imaginas, mañana será tu historia.",
+  "Que el año nuevo te encuentre riendo, creyendo en ti y llegando más lejos de lo que pensabas."
+];
+const cv = $("cv"), ctx = cv.getContext("2d"), vid = $("vid");
+const W = 1080, H = 1920, M = {x:170, y:240, w:740, h:740};
+let stream = null, raf = 0;
+
+const show = id => { for (const s of ["cargando","intro","espejo","final","usado"]) $(s).classList.toggle("hide", s !== id); scrollTo(0, 0); };
+
+async function fonts(){
+  try {
+    await document.fonts.load('110px "Great Vibes"');
+    await document.fonts.load('italic 500 36px Lora');
+    await document.fonts.load('600 36px Lora');
+  } catch(e) {}
+}
+
+function oval(c, pad = 0){
+  c.beginPath();
+  c.roundRect(M.x - pad, M.y - pad, M.w + pad*2, M.h + pad*2, 10 + pad/2);
+}
+
+function wrap(c, text, maxW){
+  const lines = []; let l = "";
+  for (const w of text.split(" ")){
+    const t = l ? l + " " + w : w;
+    if (c.measureText(t).width > maxW && l){ lines.push(l); l = w; } else l = t;
+  }
+  if (l) lines.push(l);
+  return lines;
+}
+
+function bow(c, x, y){
+  c.save();
+  c.fillStyle = "#c8102e"; c.strokeStyle = "#e2b857"; c.lineWidth = 5; c.lineJoin = "round";
+  for (const s of [-1, 1]){
+    c.beginPath(); c.moveTo(x + s*10, y + 14); c.lineTo(x + s*56, y + 104); c.lineTo(x + s*28, y + 94); c.lineTo(x + s*4, y + 24); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(x, y);
+    c.bezierCurveTo(x + s*36, y - 72, x + s*116, y - 58, x + s*110, y);
+    c.bezierCurveTo(x + s*116, y + 56, x + s*36, y + 62, x, y);
+    c.fill(); c.stroke();
+  }
+  c.beginPath(); c.ellipse(x, y, 24, 28, 0, 0, Math.PI*2); c.fill(); c.stroke();
+  c.restore();
+}
+
+function layout(size){
+  const fontI = "italic 500 " + size + "px Lora, Georgia, serif";
+  const fontB = "600 " + size + "px Lora, Georgia, serif";
+  const lh = Math.round(size * 1.32), gap = Math.round(size * 0.55);
+  const blocks = MSG.map((t, i) => {
+    const last = i === MSG.length - 1;
+    ctx.font = last ? fontB : fontI;
+    return {font: last ? fontB : fontI, gold: last, lines: wrap(ctx, t, 940)};
+  });
+  const height = blocks.reduce((h, b) => h + b.lines.length * lh, 0) + gap * (blocks.length - 1);
+  return {blocks, lh, gap, height};
+}
+
+function draw(source, mirror){
+  const g = ctx.createRadialGradient(W/2, 400, 100, W/2, 800, 1500);
+  g.addColorStop(0, "#8a1428"); g.addColorStop(.55, "#5c0a1a"); g.addColorStop(1, "#330510");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "#e2b857"; ctx.font = '110px "Great Vibes", cursive';
+  ctx.fillText("Feliz Navidad", W/2, 160);
+
+  ctx.save(); oval(ctx); ctx.clip();
+  ctx.fillStyle = "#2a0410"; ctx.fillRect(M.x, M.y, M.w, M.h);
+  if (source){
+    const sw = source.videoWidth || source.naturalWidth || source.width;
+    const sh = source.videoHeight || source.naturalHeight || source.height;
+    if (sw && sh){
+      const s = Math.max(M.w/sw, M.h/sh), dw = sw*s, dh = sh*s;
+      const dx = M.x + (M.w - dw)/2, dy = M.y + (M.h - dh)/2;
+      if (mirror){ ctx.translate(2*M.x + M.w, 0); ctx.scale(-1, 1); }
+      ctx.drawImage(source, dx, dy, dw, dh);
+    }
+  }
+  ctx.restore();
+
+  oval(ctx); ctx.lineWidth = 16; ctx.strokeStyle = "#e2b857"; ctx.stroke();
+  oval(ctx, 20); ctx.lineWidth = 3; ctx.strokeStyle = "rgba(251,243,228,.6)"; ctx.stroke();
+  bow(ctx, W/2, M.y + 4);
+
+  const top = M.y + M.h + 70, room = H - 40 - top;
+  let size = 54, L = layout(size);
+  while (L.height > room && size > 22){ size -= 1; L = layout(size); }
+  let y = top + Math.max(0, (room - L.height) / 2) + L.lh * 0.8;
+  for (const b of L.blocks){
+    ctx.font = b.font; ctx.fillStyle = b.gold ? "#e2b857" : "#fbf3e4";
+    for (const l of b.lines){ ctx.fillText(l, W/2, y); y += L.lh; }
+    y += L.gap;
+  }
+}
+
+function loop(){ draw(vid, true); raf = requestAnimationFrame(loop); }
+
+function fallback(t){
+  $("aviso").textContent = t;
+  $("abrir").classList.add("hide");
+  $("subirLbl").classList.remove("hide");
+}
+
+async function abrir(){
+  $("abrir").disabled = true;
+  await fonts();
+  $("abrir").disabled = false;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    fallback("Este navegador no deja abrir el espejo en vivo, pero puedes tomar la foto igual.");
+    return;
+  }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"user", width:{ideal:1280}, height:{ideal:1280}}, audio:false});
+    vid.srcObject = stream;
+    await vid.play();
+    show("espejo");
+    loop();
+  } catch(e){
+    fallback("No se pudo abrir el espejo en vivo. Puedes tomar la foto con la cámara del teléfono.");
+  }
+}
+
+async function usar(){
+  try {
+    const r = await fetch(API + "/usar", {method:"POST", cache:"no-store"});
+    if (!r.ok) return true;
+    const d = await r.json();
+    return d.ok !== false;
+  } catch(e){ return true; }
+}
+
+function showResult(url){ $("res").src = url; show("final"); }
+
+async function finish(){
+  const url = cv.toDataURL("image/jpeg", .92);
+  if (!(await usar())){ show("usado"); return; }
+  try { localStorage.setItem(KEY, url); } catch(e) {}
+  showResult(url);
+}
+
+$("abrir").addEventListener("click", abrir);
+
+$("tomar").addEventListener("click", () => {
+  $("tomar").disabled = true;
+  cancelAnimationFrame(raf);
+  draw(vid, true);
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  finish();
+});
+
+$("subir").addEventListener("change", e => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = async () => { await fonts(); draw(img, false); finish(); };
+  img.src = URL.createObjectURL(f);
+});
+
+$("bajar").addEventListener("click", async () => {
+  const blob = await (await fetch($("res").src)).blob();
+  const name = "mi-espejo-navidad.jpg";
+  try {
+    const file = new File([blob], name, {type:"image/jpeg"});
+    if (navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({files:[file]});
+      return;
+    }
+  } catch(e){ if (e.name === "AbortError") return; }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+});
+
+(async () => {
+  try { const saved = localStorage.getItem(KEY); if (saved){ showResult(saved); return; } } catch(e) {}
+  try {
+    const r = await fetch(API + "/estado", {cache:"no-store"});
+    const d = await r.json();
+    if (d.usado){ show("usado"); return; }
+  } catch(e) {}
+  show("intro");
+})();
+}
+</script>
+</body>
+</html>
