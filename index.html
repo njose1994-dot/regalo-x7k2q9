@@ -255,6 +255,7 @@ $("bajar").addEventListener("click", async () => {
 });
 
 (async () => {
+  if (location.hash === "#prueba"){ try { localStorage.removeItem(KEY); } catch(e) {} history.replaceState(null, "", location.pathname); }
   try { const saved = localStorage.getItem(KEY); if (saved){ showResult(saved); return; } } catch(e) {}
   try {
     const r = await fetch(API + "/estado", {cache:"no-store"});
