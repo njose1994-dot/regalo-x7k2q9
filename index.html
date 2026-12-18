@@ -65,6 +65,7 @@ video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
   <p>Este detalle ya se abrió. Era de una sola vez, igual que tú.</p>
 </section>
 
+<div id="flash" style="position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:99;transition:opacity .35s"></div>
 <video id="vid" playsinline muted autoplay></video>
 
 <script>
@@ -219,10 +220,14 @@ async function finish(){
 
 $("abrir").addEventListener("click", abrir);
 
-$("tomar").addEventListener("click", () => {
+$("tomar").addEventListener("click", async () => {
   $("tomar").disabled = true;
+  const fl = $("flash");
+  fl.style.transition = "none"; fl.style.opacity = "1";
+  await new Promise(r => setTimeout(r, 600));
   cancelAnimationFrame(raf);
   draw(vid, true);
+  fl.style.transition = "opacity .35s"; fl.style.opacity = "0";
   if (stream) stream.getTracks().forEach(t => t.stop());
   finish();
 });
